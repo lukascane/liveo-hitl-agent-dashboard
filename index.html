@@ -1,0 +1,2515 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="aurora">
+  <title>Agentic Earth Observation &amp; HITL Verification — LiveEO Technical Showcase</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1. Aurora Style Tokens */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+      --amber-tint: color-mix(in srgb, var(--data-3) 14%, transparent);
+      --coral-tint: color-mix(in srgb, var(--error) 14%, transparent);
+
+      /* 2. Shared Tokens */
+      --positive: #87d69b;
+      --warning: #e8b954;
+      --focus: #63c7d6;
+
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1280px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4 {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .page-title {
+      font-size: var(--display-size);
+      line-height: 1.1;
+    }
+    .section-title {
+      font-size: var(--headline-size);
+      line-height: 1.16;
+    }
+    .panel-title {
+      font-size: var(--subhead-size);
+      line-height: 1.25;
+    }
+    .lede {
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      margin: var(--space-sm) 0 0 0;
+      line-height: 1.55;
+    }
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .mono {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header Bar */
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-lg);
+      border-bottom: var(--hairline);
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .section-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .jump-link {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--primary);
+      text-decoration: none;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .jump-link:hover {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+
+    /* Panels & Wells */
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-card {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.5rem, 1.25rem + 0.8vw, 2rem);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      line-height: 1.15;
+    }
+    .kpi-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+    }
+    .kpi-delta.warn { color: var(--warning); }
+    .kpi-delta.cyan { color: var(--primary); }
+
+    /* Buttons & Controls */
+    button, input, select {
+      font-family: inherit;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: var(--hairline-strong);
+      background: transparent;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--on-primary-container);
+    }
+    .btn-sage {
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border-color: color-mix(in srgb, var(--tertiary) 45%, transparent);
+    }
+    .btn-sage:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--tertiary) 24%, transparent);
+    }
+    .btn-danger {
+      background: var(--coral-tint);
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 45%, transparent);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--error) 24%, transparent);
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+    }
+
+    /* Segmented toggle group */
+    .toggle-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs);
+    }
+    .toggle-btn {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      border: none;
+      border-radius: calc(var(--rounded) - 2px);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-in-out), color var(--dur-micro) var(--ease-in-out);
+    }
+    .toggle-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container);
+    }
+    .toggle-btn[aria-pressed="true"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Form Controls with always-visible labels */
+    .control-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-field label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .control-input, .control-select {
+      min-height: 44px;
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-md);
+      font-size: var(--body-size);
+    }
+    .control-select {
+      padding-right: var(--space-xl);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      min-height: 32px;
+    }
+
+    /* Status Badges */
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      border-radius: var(--rounded);
+      padding: 2px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      white-space: nowrap;
+    }
+    .status-chip.sage {
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent);
+    }
+    .status-chip.cyan {
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+    .status-chip.amber {
+      background: var(--amber-tint);
+      color: var(--warning);
+      border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+    }
+    .status-chip.coral {
+      background: var(--coral-tint);
+      color: var(--error);
+      border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
+    }
+
+    /* Section Layout Wrappers */
+    .dashboard-section {
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+
+    /* Section 1: HITL Split Layout (62% / 38%) */
+    .hitl-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .hitl-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .corridor-viewport {
+      position: relative;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .corridor-svg {
+      width: 100%;
+      height: 240px;
+      display: block;
+      border-radius: calc(var(--rounded) - 2px);
+      background-color: var(--surface-container-low);
+      background-image:
+        linear-gradient(var(--outline-variant) 1px, transparent 1px),
+        linear-gradient(90deg, var(--outline-variant) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    .corridor-caption {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Alert Queue Table */
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: var(--space-md);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      background: var(--background);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline-strong);
+      background: var(--surface-container-low);
+      white-space: nowrap;
+    }
+    td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      font-size: var(--body-size);
+      vertical-align: middle;
+    }
+    tr.alert-row {
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    tr.alert-row:hover {
+      background: var(--surface-container);
+    }
+    tr.alert-row.selected {
+      background: var(--primary-container);
+    }
+    tr.alert-row:last-child td {
+      border-bottom: none;
+    }
+    .num-cell {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Right HITL Detail Inspector */
+    .inspector-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin: var(--space-md) 0;
+    }
+    .meta-box {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .meta-val {
+      font-family: var(--font-label);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+    .hitl-actions {
+      display: grid;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .chart-box {
+      position: relative;
+      min-height: 220px;
+      height: 220px;
+      width: 100%;
+    }
+    .chart-box-tall {
+      position: relative;
+      min-height: 260px;
+      height: 260px;
+      width: 100%;
+    }
+
+    /* Section 2: Agentic LLM Visualizer */
+    .agent-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .trace-list {
+      display: grid;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .trace-step {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      transition: border-color var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+    }
+    .trace-step.active {
+      border-color: var(--primary);
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+    .trace-step.dimmed {
+      opacity: 0.42;
+    }
+    .trace-step.failed {
+      border-color: var(--error);
+      box-shadow: inset 3px 0 0 var(--error);
+    }
+    .trace-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xs);
+    }
+    .code-snippet {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--on-primary-container);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      margin: var(--space-xs) 0 0 0;
+    }
+
+    /* Section 3: 2028 Reflex Constellation Simulator */
+    .constellation-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .globe-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    #constellation-svg {
+      width: 100%;
+      height: 320px;
+      display: block;
+    }
+    .sim-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    /* Toast / Inline Feedback */
+    .inline-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--hairline);
+      padding-top: var(--space-lg);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Container queries for compact sub-cards */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 440px) {
+      .inspector-meta, .sim-controls-grid, .telemetry-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 980px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hitl-grid, .agent-grid, .constellation-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid { padding: var(--space-md); gap: var(--space-lg); }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .inspector-meta, .sim-controls-grid, .telemetry-strip { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="page-grid">
+
+    <!-- Header -->
+    <header class="page-header">
+      <div>
+        <h1 class="page-title">Agentic Earth Observation &amp; HITL Verification</h1>
+        <p class="lede">
+          Interactive operational workspace bridging LLM multi-spectral tool-calling with LiveEO’s Human-in-the-Loop satellite verification for TreeLine, Surface Scout, and the 2028 Reflex stereo constellation.
+        </p>
+        <nav class="section-nav" aria-label="Dashboard sections">
+          <a class="jump-link" href="#hitl-section">01 · HITL Verification</a>
+          <a class="jump-link" href="#agent-section">02 · Agentic Tool-Calling</a>
+          <a class="jump-link" href="#constellation-section">03 · 2028 Reflex Constellation</a>
+        </nav>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn" onclick="exportVerificationCsv()">
+          <i data-lucide="download" aria-hidden="true"></i>
+          Export Verification Log
+        </button>
+        <button type="button" class="btn btn-danger" id="btn-reset-all" onclick="handleResetAll(this)">
+          <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+          Reset Workspace
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Notification Banner (hidden until action) -->
+    <div id="status-banner" class="inline-banner" role="status" aria-live="polite" style="display: none;">
+      <span id="status-banner-text"></span>
+      <button type="button" class="btn btn-sm" onclick="dismissBanner()">Dismiss</button>
+    </div>
+
+    <!-- Top-Line KPI Hierarchy -->
+    <section aria-label="Operational telemetry summary" class="kpi-grid">
+      <div class="kpi-card">
+        <span class="data-label">TreeLine Field Accuracy</span>
+        <div class="kpi-value" id="kpi-treeline-acc">91.4%</div>
+        <div class="kpi-delta" id="kpi-treeline-sub">33,000 km DB rail · 70% vegetated</div>
+      </div>
+      <div class="kpi-card">
+        <span class="data-label">Surface Scout False Positives</span>
+        <div class="kpi-value" id="kpi-scout-fp">6.8%</div>
+        <div class="kpi-delta" id="kpi-scout-sub">&lt;10% SLA · 80% alert capture · 48h stereo</div>
+      </div>
+      <div class="kpi-card">
+        <span class="data-label">Orchestrated Spectral Bands</span>
+        <div class="kpi-value" id="kpi-bands">14 Bands</div>
+        <div class="kpi-delta cyan" id="kpi-bands-sub">12× Sentinel-2 + 2× Sentinel-1 SAR</div>
+      </div>
+      <div class="kpi-card">
+        <span class="data-label">Tasking Queue Latency</span>
+        <div class="kpi-value" id="kpi-latency">38.4 h</div>
+        <div class="kpi-delta warn" id="kpi-latency-sub">Third-party queue · switch to 2028 Reflex</div>
+      </div>
+    </section>
+
+    <!-- SECTION 1: Human-in-the-Loop Alert Verification Dashboard -->
+    <section id="hitl-section" class="dashboard-section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">01 · Human-in-the-Loop Alert Verification</h2>
+          <p class="lede">
+            Review AI-detected corridor anomalies across Deutsche Bahn rail tracks, high-voltage power lines, and 1 m underground pipelines before dispatching field crews.
+          </p>
+        </div>
+        <div class="toggle-group" role="group" aria-label="Seasonal atmospheric condition">
+          <button type="button" class="toggle-btn" id="season-summer" aria-pressed="true" onclick="setSeasonMode('summer')">Spring / Summer (Leaf-On)</button>
+          <button type="button" class="toggle-btn" id="season-winter" aria-pressed="false" onclick="setSeasonMode('winter')">Winter Storm (Cloud + Leaf-Off)</button>
+        </div>
+      </div>
+
+      <div class="hitl-grid">
+        <!-- Left Column: Corridor Schematic + Alert Queue Table -->
+        <div class="panel">
+          <div class="hitl-toolbar">
+            <div style="display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: end;">
+              <div class="control-field">
+                <label for="filter-product">Product Stream</label>
+                <select id="filter-product" class="control-select" onchange="setProductFilter(this.value)">
+                  <option value="all">All Streams (TreeLine &amp; Surface Scout)</option>
+                  <option value="TreeLine">TreeLine — Rail &amp; Powerlines</option>
+                  <option value="Surface Scout">Surface Scout — Pipelines</option>
+                </select>
+              </div>
+              <div class="control-field">
+                <label for="filter-status">Verification Status</label>
+                <select id="filter-status" class="control-select" onchange="setStatusFilter(this.value)">
+                  <option value="all">All Alerts</option>
+                  <option value="pending">Pending HITL Review</option>
+                  <option value="verified">Verified · Crew Dispatched</option>
+                  <option value="dismissed">Dismissed · False Positive</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="control-field">
+              <span class="data-label">Corridor Sensor Layer</span>
+              <div class="toggle-group" role="group" aria-label="Corridor imaging layer">
+                <button type="button" class="toggle-btn" id="layer-rgb" aria-pressed="false" onclick="setSensorLayer('rgb')">RGB Optical</button>
+                <button type="button" class="toggle-btn" id="layer-nir" aria-pressed="true" onclick="setSensorLayer('nir')">S2 NIR/SWIR</button>
+                <button type="button" class="toggle-btn" id="layer-sar" aria-pressed="false" onclick="setSensorLayer('sar')">S1 SAR Radar</button>
+                <button type="button" class="toggle-btn" id="layer-stereo" aria-pressed="false" onclick="setSensorLayer('stereo')">3D Stereo Buffer</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Corridor Schematic Viewport (Honest Vector Schematic, No Fake Streets) -->
+          <div class="corridor-viewport">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); flex-wrap: wrap;">
+              <span class="data-label" id="schematic-title">Corridor Schematic · DB-CORR-412</span>
+              <span class="status-chip cyan" id="schematic-sensor-badge">Sentinel-2 B08 NIR + B11 SWIR</span>
+            </div>
+            <svg id="corridor-svg" class="corridor-svg" viewBox="0 0 640 240" role="img" aria-label="Corridor anomaly schematic overlay"></svg>
+            <div class="corridor-caption">
+              <span id="schematic-scale">Scale schematic: 150 m corridor span · 12 m safety buffer</span>
+              <span id="schematic-note">NIR/SWIR separates conifer vs broadleaf stress</span>
+            </div>
+          </div>
+
+          <!-- Alert Queue Table -->
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Alert ID</th>
+                  <th>Product &amp; Asset</th>
+                  <th>Detection</th>
+                  <th class="num-cell">Confidence</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="alert-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right Column: Selected Alert Inspector & 1-Click HITL Controls -->
+        <div class="panel card-wrapper" id="inspector-panel">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-sm);">
+            <div>
+              <span class="data-label" id="insp-id">DB-CORR-412</span>
+              <h3 class="panel-title" id="insp-title" style="margin-top: 2px;">Berlin–Brandenburg Rail Km 48.2</h3>
+            </div>
+            <span class="status-chip amber" id="insp-status-chip">Pending Review</span>
+          </div>
+
+          <p id="insp-summary" style="color: var(--on-surface-variant); margin: var(--space-sm) 0 0 0; font-size: 0.9375rem;"></p>
+
+          <div class="inspector-meta">
+            <div class="meta-box">
+              <div class="data-label" id="insp-metric1-label">Stereo Canopy Height</div>
+              <div class="meta-val" id="insp-metric1-val">18.4 m</div>
+            </div>
+            <div class="meta-box">
+              <div class="data-label" id="insp-metric2-label">Buffer Encroachment</div>
+              <div class="meta-val" id="insp-metric2-val">+2.1 m inside rail</div>
+            </div>
+            <div class="meta-box">
+              <div class="data-label">Agentic Tool Consensus</div>
+              <div class="meta-val" id="insp-consensus">S1 SAR + S2 NIR</div>
+            </div>
+            <div class="meta-box">
+              <div class="data-label">Last Stereo Pass</div>
+              <div class="meta-val" id="insp-pass">14.2 h ago</div>
+            </div>
+          </div>
+
+          <!-- Stereo Elevation / Excavation Cross-Section Chart -->
+          <div class="well">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm);">
+              <span class="data-label" id="profile-chart-label">Stereo 3D Corridor Profile (m)</span>
+              <span class="data-label" style="color: var(--primary);" id="profile-chart-unit">Safety Envelope</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="profile-chart"></canvas>
+            </div>
+          </div>
+
+          <!-- 1-Click HITL Verification Controls -->
+          <div class="hitl-actions">
+            <button type="button" class="btn btn-primary" id="btn-verify-crew" onclick="verifySelectedAlert('verified')">
+              <i data-lucide="check-circle-2" aria-hidden="true"></i>
+              Verify &amp; Dispatch Field Crew
+            </button>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm);">
+              <button type="button" class="btn btn-danger" id="btn-dismiss-fp" onclick="verifySelectedAlert('dismissed')">
+                <i data-lucide="x-circle" aria-hidden="true"></i>
+                Dismiss False Positive
+              </button>
+              <button type="button" class="btn btn-sage" id="btn-retask-35cm" onclick="escalateToReflex()">
+                <i data-lucide="satellite" aria-hidden="true"></i>
+                Task 35 cm Stereo
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: Agentic LLM Tool-Calling Architecture Visualizer -->
+    <section id="agent-section" class="dashboard-section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">02 · Agentic LLM Multi-Spectral Tool-Calling</h2>
+          <p class="lede">
+            Demonstrating why standard RGB Vision-Language Models fail on satellite imagery—and how an agentic orchestrator queries Sentinel-1 SAR, Sentinel-2 NIR/SWIR, and BigEarthNet-Text (9.6M annotations, 19 classes) tools.
+          </p>
+        </div>
+        <div class="toggle-group" role="group" aria-label="Inference architecture mode">
+          <button type="button" class="toggle-btn" id="mode-rgb-vlm" aria-pressed="false" onclick="setAgentMode('rgb')">Standard RGB VLM (Direct)</button>
+          <button type="button" class="toggle-btn" id="mode-agentic" aria-pressed="true" onclick="setAgentMode('agentic')">Agentic LLM + Spectral Tools</button>
+        </div>
+      </div>
+
+      <div class="agent-grid">
+        <!-- Left: Step-by-Step Tool-Calling Trace -->
+        <div class="panel">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-md);">
+            <div class="control-field" style="flex: 1; min-width: 240px;">
+              <label for="agent-scenario-select">Operational Query Scenario</label>
+              <select id="agent-scenario-select" class="control-select" onchange="setAgentScenario(this.value)">
+                <option value="conifer">TreeLine: Broadleaf vs Conifer Overgrowth (Cloudy)</option>
+                <option value="excavation">Surface Scout: Illegal Pipeline Digging (Night-Time)</option>
+                <option value="windthrow">TreeLine: Storm Windthrow &amp; Wildfire Hazard</option>
+                <option value="eudr">EUDR Compliance: 2020 Deforestation Baseline Check</option>
+              </select>
+            </div>
+            <div style="display: flex; gap: var(--space-sm);">
+              <button type="button" class="btn btn-sm" onclick="stepAgentTrace(-1)">
+                <i data-lucide="chevron-left" aria-hidden="true"></i>
+                Prev
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="stepAgentTrace(1)">
+                Step Trace
+                <i data-lucide="chevron-right" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="btn btn-sm" onclick="runFullAgentTrace()">
+                <i data-lucide="play" aria-hidden="true"></i>
+                Run All
+              </button>
+            </div>
+          </div>
+
+          <div class="trace-list" id="agent-trace-list"></div>
+        </div>
+
+        <!-- Right: Spectral Signature & BigEarthNet-Text Grounding -->
+        <div style="display: grid; gap: var(--space-lg);">
+          <div class="panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm);">
+              <div>
+                <span class="data-label">Hyperspectral &amp; SAR Tool Output</span>
+                <h3 class="panel-title">Sentinel-2 12-Band + Sentinel-1 SAR Response</h3>
+              </div>
+              <span class="status-chip sage" id="spectral-badge">NIR/SWIR Active</span>
+            </div>
+            <p style="color: var(--on-surface-variant); font-size: 0.875rem; margin: 0 0 var(--space-md) 0;">
+              RGB VLMs only see bands B02–B04. Specialist tools extract B08 (NIR), B11/B12 (SWIR), and SAR VV/VH backscatter to separate canopy species and soil disturbance.
+            </p>
+            <div class="chart-box-tall">
+              <canvas id="spectral-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm);">
+              <div>
+                <span class="data-label">BIFOLD BigEarthNet-Text · 19-Class Classifier</span>
+                <h3 class="panel-title">Model Confidence vs RGB VLM Baseline</h3>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="benchmark-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: 2028 LiveEO × Reflex Stereo Satellite Constellation Simulator -->
+    <section id="constellation-section" class="dashboard-section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">03 · 2028 Stereo Constellation Tasking Simulator</h2>
+          <p class="lede">
+            Compare today’s third-party satellite tasking queues against LiveEO’s planned 15 custom stereo satellites built with Reflex (35 cm resolution, 10-year lifespan, compliant end-of-life de-orbiting).
+          </p>
+        </div>
+        <div class="toggle-group" role="group" aria-label="Satellite constellation mode">
+          <button type="button" class="toggle-btn" id="const-thirdparty" aria-pressed="false" onclick="setConstellationMode('thirdparty')">2026 Third-Party Queue</button>
+          <button type="button" class="toggle-btn" id="const-reflex" aria-pressed="true" onclick="setConstellationMode('reflex')">2028 Reflex 15-Sat Stereo</button>
+        </div>
+      </div>
+
+      <div class="constellation-grid">
+        <!-- Left: Live D3 Orthographic Orbital Track Visualizer -->
+        <div class="panel">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm); flex-wrap: wrap;">
+            <div>
+              <span class="data-label">Sun-Synchronous LEO Ground Track</span>
+              <h3 class="panel-title" id="orbit-panel-title">Reflex 15-Satellite Stereo Constellation</h3>
+            </div>
+            <div style="display: flex; gap: var(--space-sm); align-items: center;">
+              <button type="button" class="btn btn-sm" id="btn-orbit-pause" onclick="toggleOrbitAnimation()">
+                <i data-lucide="pause" aria-hidden="true"></i>
+                Pause Orbit
+              </button>
+            </div>
+          </div>
+
+          <div class="globe-well">
+            <svg id="constellation-svg" viewBox="0 0 560 320" role="img" aria-label="Orthographic Earth projection showing Reflex satellite orbital passes over European corridors"></svg>
+            <div class="corridor-caption">
+              <span>Boundaries: Natural Earth (public domain) · Centred 52.5°N 13.4°E (Berlin)</span>
+              <span id="orbit-swath-readout">35 cm stereo pair · 0 queued third-party slots</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Interactive Queue Controls & Throughput Comparison -->
+        <div class="panel card-wrapper">
+          <div class="sim-controls-grid">
+            <div class="control-field">
+              <label for="slider-assets">Active Tasked Corridors: <span class="mono" id="val-assets">65</span></label>
+              <input type="range" id="slider-assets" min="10" max="250" step="5" value="65" oninput="syncAssetsFromSlider(this.value)">
+            </div>
+            <div class="control-field">
+              <label for="slider-clouds">Cloud Obstruction (%): <span class="mono" id="val-clouds">35%</span></label>
+              <input type="range" id="slider-clouds" min="0" max="80" step="5" value="35" oninput="syncCloudsFromSlider(this.value)">
+            </div>
+            <div class="control-field">
+              <label for="select-task-mode">Tasking Geometry</label>
+              <select id="select-task-mode" class="control-select" onchange="setTaskingGeometry(this.value)">
+                <option value="stereo">Dual-Sat Stereo Pair (3D Height Model)</option>
+                <option value="single">Single-Pass Rapid Revisit (2D Alert)</option>
+              </select>
+            </div>
+            <div class="control-field">
+              <label for="input-assets-num">Exact Corridor Count</label>
+              <input type="number" id="input-assets-num" class="control-input" min="10" max="250" step="5" value="65" oninput="syncAssetsFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="telemetry-strip">
+            <div class="meta-box">
+              <div class="data-label">Median Tasking Wait</div>
+              <div class="meta-val" id="sim-wait">4.2 h</div>
+            </div>
+            <div class="meta-box">
+              <div class="data-label">Spatial Resolution</div>
+              <div class="meta-val" id="sim-res">35 cm</div>
+            </div>
+            <div class="meta-box">
+              <div class="data-label">De-Orbit Compliance</div>
+              <div class="meta-val" style="color: var(--tertiary);" id="sim-eol">10 yr · Verified</div>
+            </div>
+          </div>
+
+          <div class="well">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm);">
+              <span class="data-label">Queue Latency Breakdown (Hours)</span>
+              <span class="data-label" style="color: var(--primary);">2026 Third-Party vs 2028 Reflex</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="constellation-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="source-footer">
+      <div>
+        Grounded in presentations from AI Monday at the Berlin Planetarium (30 Nov 2026): Heidi Gad (LiveEO — TreeLine, Surface Scout, EUDR, and 2028 Reflex 15-satellite 35 cm stereo constellation), Matias (BIFOLD / TU Berlin — BigEarthNet-Text 9.6M annotations, Sentinel-1 SAR &amp; Sentinel-2 12-band agentic tool-calling), and audience Q&amp;A on hyperspectral orchestration.
+      </div>
+      <div class="mono" style="white-space: nowrap;">
+        English (UK) · Operational Prototype
+      </div>
+    </footer>
+
+  </main>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // 1. CSS Token Reader & Global State
+    // =========================================================================
+    function getToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    const INITIAL_ALERTS = [
+      {
+        id: `DB-CORR-412`,
+        product: `TreeLine`,
+        asset: `Berlin–Brandenburg Rail Km 48.2`,
+        detection: `Conifer Canopy Encroachment`,
+        confidence: 94.2,
+        status: `pending`,
+        metric1Label: `Stereo Canopy Height`,
+        metric1Val: `18.4 m`,
+        metric2Label: `Track Buffer Breach`,
+        metric2Val: `+2.1 m inside envelope`,
+        consensus: `S1 SAR + S2 NIR/SWIR`,
+        lastPass: `14.2 h ago`,
+        summary: `Stereo pass indicates mature Scots pine leaning into the 12 m Deutsche Bahn clearance envelope. Winter cloud cover obscured RGB optical, resolved via Sentinel-1 VV/VH + B11 SWIR.`,
+        profileLabels: [`-25m`, `-15m`, `-5m`, `Track 0m`, `+5m`, `+15m`, `+25m`],
+        profileTarget: [14.2, 18.4, 11.8, 0.4, 2.1, 9.6, 13.5],
+        profileLimit: [15.0, 12.0, 8.5, 6.0, 8.5, 12.0, 15.0],
+        anomalyX: 210,
+        anomalyY: 84,
+        isEvergreen: true
+      },
+      {
+        id: `SS-PIPE-07`,
+        product: `Surface Scout`,
+        asset: `Saxony-Anhalt Gas Trunkline`,
+        detection: `Unauthorised Excavation Activity`,
+        confidence: 91.8,
+        status: `pending`,
+        metric1Label: `Pipeline Cover Depth`,
+        metric1Val: `1.0 m underground`,
+        metric2Label: `Excavator Footprint`,
+        metric2Val: `6.4 m × 3.2 m trench`,
+        consensus: `S1 SAR Coherence Drop`,
+        lastPass: `19.6 h ago`,
+        summary: `Sharp Sentinel-1 SAR interferometric coherence drop combined with bare-soil SWIR index spike directly above the 1 m buried trunkline right-of-way. High explosion hazard if unverified.`,
+        profileLabels: [`-20m`, `-10m`, `-4m`, `Pipe 0m`, `+4m`, `+10m`, `+20m`],
+        profileTarget: [0.0, 0.2, -1.3, -0.9, -0.2, 0.1, 0.0],
+        profileLimit: [-0.5, -0.5, -0.5, -0.5, -0.5, -0.5, -0.5],
+        anomalyX: 330,
+        anomalyY: 118,
+        isEvergreen: true
+      },
+      {
+        id: `DB-HV-109`,
+        product: `TreeLine`,
+        asset: `Brandenburg 380 kV Grid Span`,
+        detection: `Broadleaf Vitality Stress & Lean`,
+        confidence: 88.5,
+        status: `pending`,
+        metric1Label: `Stereo Canopy Height`,
+        metric1Val: `21.7 m`,
+        metric2Label: `Conductor Clearance`,
+        metric2Val: `1.4 m (Critical Spark Risk)`,
+        consensus: `S2 NDVI + Stereo Mesh`,
+        lastPass: `26.0 h ago`,
+        summary: `Birch stand shows severe NDVI vitality decline (B08/B04 ratio drop) and 11-degree windward lean toward 380 kV phase conductors. Potential wildfire ignition risk in high gusts.`,
+        profileLabels: [`-25m`, `-15m`, `-5m`, `Line 0m`, `+5m`, `+15m`, `+25m`],
+        profileTarget: [16.5, 21.7, 17.9, 1.0, 3.2, 12.1, 14.8],
+        profileLimit: [16.0, 14.0, 11.0, 9.0, 11.0, 14.0, 16.0],
+        anomalyX: 410,
+        anomalyY: 78,
+        isEvergreen: false
+      },
+      {
+        id: `SS-PIPE-19`,
+        product: `Surface Scout`,
+        asset: `Bavaria Crude Oil Spur Km 114`,
+        detection: `Agricultural Ploughing Near Edge`,
+        confidence: 62.4,
+        status: `dismissed`,
+        metric1Label: `Pipeline Cover Depth`,
+        metric1Val: `1.2 m underground`,
+        metric2Label: `Surface Disturbance`,
+        metric2Val: `0.25 m shallow furrow`,
+        consensus: `S1 SAR + Crop Calendar`,
+        lastPass: `31.5 h ago`,
+        summary: `Initial soil exposure alert triggered by seasonal autumn tillage adjacent to corridor. Verified as routine agricultural tractor pass outside the 10 m pipeline safety buffer.`,
+        profileLabels: [`-20m`, `-10m`, `-4m`, `Pipe 0m`, `+4m`, `+10m`, `+20m`],
+        profileTarget: [-0.25, -0.25, 0.0, 0.0, 0.0, 0.1, 0.1],
+        profileLimit: [-0.5, -0.5, -0.5, -0.5, -0.5, -0.5, -0.5],
+        anomalyX: 140,
+        anomalyY: 162,
+        isEvergreen: true
+      },
+      {
+        id: `DB-STORM-88`,
+        product: `TreeLine`,
+        asset: `Harz Rail Windthrow Corridor`,
+        detection: `Post-Gale Fallen Spruce`,
+        confidence: 96.7,
+        status: `verified`,
+        metric1Label: `Fallen Stem Length`,
+        metric1Val: `19.2 m across ballast`,
+        metric2Label: `Track Obstruction`,
+        metric2Val: `Direct Rail Contact`,
+        consensus: `S1 SAR + Reflex Test Task`,
+        lastPass: `6.4 h ago`,
+        summary: `Overnight storm felled bark-beetle-weakened Norway spruce across regional rail track. Verified by HITL analyst and dispatched to Deutsche Bahn emergency clearance team.`,
+        profileLabels: [`-25m`, `-15m`, `-5m`, `Track 0m`, `+5m`, `+15m`, `+25m`],
+        profileTarget: [4.2, 5.1, 2.8, 2.2, 1.4, 8.2, 15.6],
+        profileLimit: [15.0, 12.0, 8.5, 6.0, 8.5, 12.0, 15.0],
+        anomalyX: 315,
+        anomalyY: 118,
+        isEvergreen: true
+      }
+    ];
+
+    const AGENT_SCENARIOS = {
+      conifer: {
+        query: `Assess TreeLine corridor DB-CORR-412 under 70% cloud cover: identify species class, canopy height, and buffer breach risk.`,
+        rgbFailure: {
+          diagnosis: `Classification: Broadleaf Forest (Confidence: 54%). Cloud haze obscures canopy boundary; unable to measure height or rail clearance.`,
+          reason: `GPT-5.2 / Standard RGB VLMs receive only B02-B04 visible light and confuse dark conifer crowns with broadleaf shadow under atmospheric haze.`
+        },
+        steps: [
+          {
+            role: `Planner LLM`,
+            badge: `Reasoning + Tool Selection`,
+            text: `RGB optical shows heavy cloud deck. I must invoke Sentinel-1 SAR (cloud-penetrating) for structure, Sentinel-2 B08/B11/B12 for conifer vs broadleaf separation, and Stereo Mesh for height.`,
+            code: `call_tool("sentinel2_multispectral_extract", {\n  "polygon_id": "DB-CORR-412",\n  "bands": ["B04_RED", "B08_NIR", "B11_SWIR1", "B12_SWIR2"]\n})`
+          },
+          {
+            role: `Spectral Tool`,
+            badge: `Sentinel-2 12-Band Output`,
+            text: `SWIR1 (B11) reflectance is 0.084 with elevated Red-Edge (B06) absorption — diagnostic of Conifer Forest (Pinus sylvestris), not Broadleaf.`,
+            code: `{\n  "class_bignet": "Coniferous forest (19-class ID: 12)",\n  "ndvi_vitality": 0.61,\n  "cloud_mask_pct": 68.4\n}`
+          },
+          {
+            role: `SAR & Stereo Tool`,
+            badge: `Sentinel-1 VV/VH + 3D Height`,
+            text: `SAR penetrates clouds cleanly; stereo triangulation computes 18.4 m canopy crown extending +2.1 m inside Deutsche Bahn’s safety buffer.`,
+            code: `{\n  "sar_penetrated": true,\n  "canopy_height_m": 18.4,\n  "buffer_breach_m": 2.1\n}`
+          },
+          {
+            role: `Synthesised Output`,
+            badge: `Grounded HITL Escalation`,
+            text: `Verified Conifer encroachment (+2.1 m into DB rail envelope, 94.2% consensus). Escalated to Human-in-the-Loop dashboard for 1-click crew dispatch.`,
+            code: `status: "AWAITING_HITL_CONFIRMATION" -> alert_id: "DB-CORR-412"`
+          }
+        ],
+        spectralFocal: [0.04, 0.05, 0.06, 0.05, 0.14, 0.24, 0.28, 0.31, 0.29, 0.12, 0.08, 0.05, 0.72, 0.44],
+        spectralBaseline: [0.05, 0.07, 0.09, 0.06, 0.21, 0.36, 0.42, 0.46, 0.44, 0.18, 0.16, 0.09, 0.58, 0.31],
+        focalLabel: `Conifer (Observed)`,
+        baselineLabel: `Broadleaf Reference`,
+        benchmarks: [94, 41, 38, 46, 49]
+      },
+      excavation: {
+        query: `Investigate Surface Scout alert SS-PIPE-07 over Saxony-Anhalt gas trunkline (1 m depth) during 02:30 UTC night pass.`,
+        rgbFailure: {
+          diagnosis: `Classification: Dark / Uninterpretable Image (Confidence: 18%). Zero solar illumination; cannot detect machinery or soil excavation.`,
+          reason: `Passive RGB VLMs rely on reflected sunlight and fail completely during nocturnal passes or thick smoke/fog.`
+        },
+        steps: [
+          {
+            role: `Planner LLM`,
+            badge: `Nocturnal SAR Routing`,
+            text: `Local timestamp is 02:30 UTC (zero optical illumination). Routing query exclusively to Sentinel-1 C-band SAR coherence and 48 h pipeline buffer geometry.`,
+            code: `call_tool("sentinel1_sar_coherence", {\n  "corridor_id": "SS-PIPE-07",\n  "polarisation": ["VV", "VH"],\n  "baseline_window_h": 48\n})`
+          },
+          {
+            role: `SAR Coherence Tool`,
+            badge: `Interferometric Delta`,
+            text: `Coherence dropped from 0.84 to 0.29 in a sharp 6.4 m × 3.2 m rectangle directly over the 1 m buried gas main; corner-reflector spike confirms steel excavator.`,
+            code: `{\n  "coherence_delta": -0.55,\n  "metallic_backscatter_db": 14.8,\n  "buffer_distance_m": 0.8\n}`
+          },
+          {
+            role: `Historical SWIR Tool`,
+            badge: `Daylight Context Cross-Check`,
+            text: `Prior daylight Sentinel-2 SWIR2 (B12) shows fresh bare mineral soil exposure absent 72 h ago, ruling out normal agricultural crop cover.`,
+            code: `{\n  "bare_soil_index": 0.74,\n  "class_bignet": "Construction / Bare land"\n}`
+          },
+          {
+            role: `Synthesised Output`,
+            badge: `Critical Pipeline Alert`,
+            text: `High-confidence illegal excavation (91.8%) within 0.8 m of 1 m deep gas trunkline. Flagged for immediate HITL field verification to prevent pipeline rupture.`,
+            code: `status: "HIGH_PRIORITY_HITL" -> false_positive_prob: 0.068`
+          }
+        ],
+        spectralFocal: [0.16, 0.19, 0.22, 0.24, 0.25, 0.26, 0.27, 0.28, 0.29, 0.34, 0.39, 0.35, 0.89, 0.67],
+        spectralBaseline: [0.05, 0.06, 0.08, 0.05, 0.18, 0.32, 0.39, 0.43, 0.41, 0.17, 0.14, 0.08, 0.42, 0.22],
+        focalLabel: `Excavated Soil + Metal (Observed)`,
+        baselineLabel: `Intact Grass Corridor`,
+        benchmarks: [92, 18, 22, 19, 25]
+      },
+      windthrow: {
+        query: `Predict wildfire & windthrow failure risk along Brandenburg 380 kV power corridor DB-HV-109 ahead of 85 km/h forecast gusts.`,
+        rgbFailure: {
+          diagnosis: `Classification: Green Trees near Power Line (Confidence: 63%). Unable to quantify tree water stress or 3D conductor clearance.`,
+          reason: `Standard VLMs lack calibrated Red-Edge / SWIR moisture indices and stereo 3D geometry needed to judge spark distance.`
+        },
+        steps: [
+          {
+            role: `Planner LLM`,
+            badge: `Vitality + Stereo Fusion`,
+            text: `Combining Sentinel-2 Red-Edge/SWIR canopy water stress with stereo 3D tree-to-conductor distance and meteorological gust vectors.`,
+            code: `call_tool("vegetation_vitality_stereo", {\n  "corridor_id": "DB-HV-109",\n  "indices": ["NDVI", "NDWI_SWIR"],\n  "gust_kmh": 85\n})`
+          },
+          {
+            role: `Vitality Tool`,
+            badge: `Sentinel-2 Water Stress`,
+            text: `NDWI moisture index fell -31% year-on-year while B11 SWIR reflectance rose sharply, indicating drought-weakened root anchoring.`,
+            code: `{\n  "ndvi_delta_yoy": -0.24,\n  "canopy_moisture": "STRESSED"\n}`
+          },
+          {
+            role: `Stereo Risk Model`,
+            badge: `Spark Clearance 1.4 m`,
+            text: `Stereo pair measures tree apex at 21.7 m with 11° lean; 85 km/h gusts project fall arc directly across 380 kV line.`,
+            code: `{\n  "clearance_m": 1.4,\n  "spark_wildfire_risk": "CRITICAL"\n}`
+          },
+          {
+            role: `Synthesised Output`,
+            badge: `Preventive Crew Dispatch`,
+            text: `Pre-storm preventive felling recommended before gusts arrive. Dispatched to HITL queue with 88.5% multi-sensor certainty.`,
+            code: `status: "AWAITING_HITL_CONFIRMATION" -> hazard: "WILDFIRE_SPARK"`
+          }
+        ],
+        spectralFocal: [0.06, 0.08, 0.11, 0.14, 0.19, 0.22, 0.24, 0.25, 0.26, 0.27, 0.29, 0.21, 0.54, 0.29],
+        spectralBaseline: [0.04, 0.06, 0.07, 0.04, 0.19, 0.35, 0.43, 0.48, 0.46, 0.18, 0.13, 0.07, 0.59, 0.32],
+        focalLabel: `Stressed Canopy (Observed)`,
+        baselineLabel: `Healthy Canopy Reference`,
+        benchmarks: [89, 52, 47, 50, 55]
+      },
+      eudr: {
+        query: `Verify EU Deforestation Regulation (EUDR) compliance for commodity parcel EUDR-IMP-04 against the 31 December 2020 baseline.`,
+        rgbFailure: {
+          diagnosis: `Classification: Agricultural Field (Confidence: 71%). Single-date RGB cannot verify whether forest existed in 2020.`,
+          reason: `Single-frame VLMs have no temporal archive retrieval tool to compare 2026 land cover against Sentinel-2 2020 archives.`
+        },
+        steps: [
+          {
+            role: `Planner LLM`,
+            badge: `Temporal Archive Query`,
+            text: `Querying multi-year Sentinel-2 L2A archive for 2020 baseline vs 2026 current state using 19-class BigEarthNet land-cover taxonomy.`,
+            code: `call_tool("eudr_temporal_lulc_diff", {\n  "parcel_id": "EUDR-IMP-04",\n  "baseline_year": 2020,\n  "target_year": 2026\n})`
+          },
+          {
+            role: `Archive Tool (2020)`,
+            badge: `BigEarthNet-Text Baseline`,
+            text: `2020 Sentinel-2 composite shows 94% Arable Land / Pastures with stable hedgerows; zero primary broadleaf or conifer forest cover.`,
+            code: `{\n  "2020_lulc": "Non-irrigated arable land",\n  "forest_fraction_2020": 0.02\n}`
+          },
+          {
+            role: `Archive Tool (2026)`,
+            badge: `2026 Verification`,
+            text: `2026 spectral signature matches rotational crop cultivation with 0.0% forest loss since 2020 cutoff.`,
+            code: `{\n  "2026_lulc": "Arable land",\n  "deforestation_delta": 0.00\n}`
+          },
+          {
+            role: `Synthesised Output`,
+            badge: `EUDR Audit Pass`,
+            text: `Parcel EUDR-IMP-04 is compliant with EU 2020 deforestation cut-off. Audit-ready spatial certificate generated.`,
+            code: `status: "EUDR_COMPLIANT" -> forest_loss_ha: 0.00`
+          }
+        ],
+        spectralFocal: [0.07, 0.09, 0.11, 0.09, 0.17, 0.28, 0.34, 0.38, 0.37, 0.22, 0.19, 0.12, 0.45, 0.20],
+        spectralBaseline: [0.07, 0.09, 0.11, 0.09, 0.18, 0.29, 0.35, 0.39, 0.38, 0.21, 0.18, 0.11, 0.46, 0.21],
+        focalLabel: `2026 Parcel (Observed)`,
+        baselineLabel: `2020 Archive Baseline`,
+        benchmarks: [95, 58, 54, 51, 60]
+      }
+    };
+
+    const appState = {
+      alerts: JSON.parse(JSON.stringify(INITIAL_ALERTS)),
+      selectedAlertId: `DB-CORR-412`,
+      productFilter: `all`,
+      statusFilter: `all`,
+      seasonMode: `summer`,
+      sensorLayer: `nir`,
+      agentScenario: `conifer`,
+      agentMode: `agentic`,
+      agentStep: 4,
+      constellationMode: `reflex`,
+      taskedCorridors: 65,
+      cloudPct: 35,
+      taskGeometry: `stereo`,
+      orbitPaused: false,
+      reflexEscalations: 0
+    };
+
+    let profileChart = null;
+    let spectralChart = null;
+    let benchmarkChart = null;
+    let constellationChart = null;
+    let globeAnimId = null;
+    let globeRotation = -13.4;
+    let globeCountries = null;
+
+    // =========================================================================
+    // 2. State Persistence (notebookAppApi)
+    // =========================================================================
+    async function persistState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState({
+            alerts: appState.alerts.map(a => ({ id: a.id, status: a.status })),
+            selectedAlertId: appState.selectedAlertId,
+            productFilter: appState.productFilter,
+            statusFilter: appState.statusFilter,
+            seasonMode: appState.seasonMode,
+            sensorLayer: appState.sensorLayer,
+            agentScenario: appState.agentScenario,
+            agentMode: appState.agentMode,
+            agentStep: appState.agentStep,
+            constellationMode: appState.constellationMode,
+            taskedCorridors: appState.taskedCorridors,
+            cloudPct: appState.cloudPct,
+            taskGeometry: appState.taskGeometry,
+            reflexEscalations: appState.reflexEscalations
+          });
+        }
+      } catch (err) {
+        // Non-fatal in standalone browser preview
+      }
+    }
+
+    async function loadPersistedState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (Array.isArray(saved.alerts)) {
+              saved.alerts.forEach(sa => {
+                const target = appState.alerts.find(a => a.id === sa.id);
+                if (target && sa.status) target.status = sa.status;
+              });
+            }
+            if (saved.selectedAlertId) appState.selectedAlertId = saved.selectedAlertId;
+            if (saved.productFilter) appState.productFilter = saved.productFilter;
+            if (saved.statusFilter) appState.statusFilter = saved.statusFilter;
+            if (saved.seasonMode) appState.seasonMode = saved.seasonMode;
+            if (saved.sensorLayer) appState.sensorLayer = saved.sensorLayer;
+            if (saved.agentScenario) appState.agentScenario = saved.agentScenario;
+            if (saved.agentMode) appState.agentMode = saved.agentMode;
+            if (typeof saved.agentStep === `number`) appState.agentStep = saved.agentStep;
+            if (saved.constellationMode) appState.constellationMode = saved.constellationMode;
+            if (typeof saved.taskedCorridors === `number`) appState.taskedCorridors = saved.taskedCorridors;
+            if (typeof saved.cloudPct === `number`) appState.cloudPct = saved.cloudPct;
+            if (saved.taskGeometry) appState.taskGeometry = saved.taskGeometry;
+            if (typeof saved.reflexEscalations === `number`) appState.reflexEscalations = saved.reflexEscalations;
+          }
+        }
+      } catch (err) {
+        // Ignore if shim unavailable
+      }
+    }
+
+    // =========================================================================
+    // 3. Banner & Reset Helpers
+    // =========================================================================
+    function showBanner(msg) {
+      const banner = document.getElementById(`status-banner`);
+      const text = document.getElementById(`status-banner-text`);
+      if (banner && text) {
+        text.textContent = msg;
+        banner.style.display = `flex`;
+      }
+    }
+
+    function dismissBanner() {
+      const banner = document.getElementById(`status-banner`);
+      if (banner) banner.style.display = `none`;
+    }
+
+    function handleResetAll(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirm Workspace Reset`;
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.innerHTML = `<i data-lucide="rotate-ccw" aria-hidden="true"></i> Reset Workspace`;
+      appState.alerts = JSON.parse(JSON.stringify(INITIAL_ALERTS));
+      appState.selectedAlertId = `DB-CORR-412`;
+      appState.productFilter = `all`;
+      appState.statusFilter = `all`;
+      appState.seasonMode = `summer`;
+      appState.sensorLayer = `nir`;
+      appState.agentScenario = `conifer`;
+      appState.agentMode = `agentic`;
+      appState.agentStep = 4;
+      appState.constellationMode = `reflex`;
+      appState.taskedCorridors = 65;
+      appState.cloudPct = 35;
+      appState.taskGeometry = `stereo`;
+      appState.reflexEscalations = 0;
+
+      syncControlsToState();
+      renderAll();
+      persistState();
+      showBanner(`Workspace restored to initial Berlin Planetarium showcase defaults.`);
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function exportVerificationCsv() {
+      const header = `Alert_ID,Product,Asset,Detection,Confidence_Pct,HITL_Status,Last_Pass`;
+      const rows = appState.alerts.map(a =>
+        `${a.id},${a.product},"${a.asset}","${a.detection}",${a.confidence},${a.status},"${a.lastPass}"`
+      );
+      const csv = [header].concat(rows).join(`\n`);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csv,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `liveeo_hitl_verification_log.csv`
+        });
+        showBanner(`Exported ${appState.alerts.length} HITL verification records as CSV.`);
+      } else {
+        const blob = new Blob([csv], { type: `text/csv;charset=utf-8;` });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement(`a`);
+        link.href = url;
+        link.download = `liveeo_hitl_verification_log.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showBanner(`Downloaded HITL verification log (CSV).`);
+      }
+    }
+
+    // =========================================================================
+    // 4. KPI Telemetry Updater
+    // =========================================================================
+    function updateKpis() {
+      const treeVerified = appState.alerts.filter(a => a.product === `TreeLine` && a.status === `verified`).length;
+      const scoutDismissed = appState.alerts.filter(a => a.product === `Surface Scout` && a.status === `dismissed`).length;
+
+      const treeAccEl = document.getElementById(`kpi-treeline-acc`);
+      if (treeAccEl) {
+        const acc = (90.6 + treeVerified * 0.8).toFixed(1);
+        treeAccEl.textContent = `${acc}%`;
+      }
+
+      const scoutFpEl = document.getElementById(`kpi-scout-fp`);
+      if (scoutFpEl) {
+        const fp = Math.max(3.2, 8.2 - scoutDismissed * 1.4).toFixed(1);
+        scoutFpEl.textContent = `${fp}%`;
+      }
+
+      const bandsEl = document.getElementById(`kpi-bands`);
+      const bandsSub = document.getElementById(`kpi-bands-sub`);
+      if (bandsEl && bandsSub) {
+        if (appState.agentMode === `rgb`) {
+          bandsEl.textContent = `3 Bands`;
+          bandsSub.textContent = `RGB optical only · fails in cloud & night`;
+          bandsSub.className = `kpi-delta warn`;
+        } else {
+          bandsEl.textContent = `14 Bands`;
+          bandsSub.textContent = `12× Sentinel-2 + 2× Sentinel-1 SAR`;
+          bandsSub.className = `kpi-delta cyan`;
+        }
+      }
+
+      const latEl = document.getElementById(`kpi-latency`);
+      const latSub = document.getElementById(`kpi-latency-sub`);
+      if (latEl && latSub) {
+        const metrics = computeConstellationMetrics();
+        latEl.textContent = `${metrics.waitHours.toFixed(1)} h`;
+        if (appState.constellationMode === `reflex`) {
+          latSub.textContent = `2028 Reflex 15-Sat · ${appState.reflexEscalations} queued`;
+          latSub.className = `kpi-delta`;
+        } else {
+          latSub.textContent = `Third-party queue bottleneck active`;
+          latSub.className = `kpi-delta warn`;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. Section 1 — HITL Verification & Corridor Schematic
+    // =========================================================================
+    function setProductFilter(val) {
+      appState.productFilter = val;
+      ensureVisibleSelection();
+      renderAlertTable();
+      renderInspector();
+      renderCorridorSchematic();
+      persistState();
+    }
+
+    function setStatusFilter(val) {
+      appState.statusFilter = val;
+      ensureVisibleSelection();
+      renderAlertTable();
+      renderInspector();
+      renderCorridorSchematic();
+      persistState();
+    }
+
+    function ensureVisibleSelection() {
+      const filtered = appState.alerts.filter(a => {
+        const prodOk = appState.productFilter === `all` || a.product === appState.productFilter;
+        const statOk = appState.statusFilter === `all` || a.status === appState.statusFilter;
+        return prodOk && statOk;
+      });
+      if (filtered.length > 0 && !filtered.some(a => a.id === appState.selectedAlertId)) {
+        appState.selectedAlertId = filtered[0].id;
+      }
+    }
+
+    function setSeasonMode(mode) {
+      appState.seasonMode = mode;
+      const summerBtn = document.getElementById(`season-summer`);
+      const winterBtn = document.getElementById(`season-winter`);
+      if (summerBtn) summerBtn.setAttribute(`aria-pressed`, mode === `summer` ? `true` : `false`);
+      if (winterBtn) winterBtn.setAttribute(`aria-pressed`, mode === `winter` ? `true` : `false`);
+      renderCorridorSchematic();
+      persistState();
+    }
+
+    function setSensorLayer(layer) {
+      appState.sensorLayer = layer;
+      [`rgb`, `nir`, `sar`, `stereo`].forEach(l => {
+        const btn = document.getElementById(`layer-${l}`);
+        if (btn) btn.setAttribute(`aria-pressed`, l === layer ? `true` : `false`);
+      });
+      renderCorridorSchematic();
+      persistState();
+    }
+
+    function selectAlert(id) {
+      appState.selectedAlertId = id;
+      renderAlertTable();
+      renderInspector();
+      renderCorridorSchematic();
+      persistState();
+    }
+
+    function verifySelectedAlert(newStatus) {
+      const alert = appState.alerts.find(a => a.id === appState.selectedAlertId);
+      if (!alert) return;
+      alert.status = newStatus;
+      renderAlertTable();
+      renderInspector();
+      updateKpis();
+      persistState();
+      if (newStatus === `verified`) {
+        showBanner(`Verified ${alert.id} (${alert.asset}) — Field crew work order dispatched.`);
+      } else {
+        showBanner(`Dismissed ${alert.id} as false positive — Logged to Surface Scout / TreeLine feedback loop.`);
+      }
+    }
+
+    function escalateToReflex() {
+      const alert = appState.alerts.find(a => a.id === appState.selectedAlertId);
+      if (!alert) return;
+      appState.reflexEscalations += 1;
+      appState.constellationMode = `reflex`;
+      syncControlsToState();
+      updateKpis();
+      renderConstellationChart();
+      persistState();
+      showBanner(`Queued ${alert.id} for priority 35 cm stereo capture on 2028 Reflex constellation.`);
+    }
+
+    function renderAlertTable() {
+      const tbody = document.getElementById(`alert-table-body`);
+      if (!tbody) return;
+
+      const filtered = appState.alerts.filter(a => {
+        const prodOk = appState.productFilter === `all` || a.product === appState.productFilter;
+        const statOk = appState.statusFilter === `all` || a.status === appState.statusFilter;
+        return prodOk && statOk;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--on-surface-variant); padding: var(--space-lg);">No alerts match the current product and status filters. Adjust filters above to inspect all corridors.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(a => {
+        const isSel = a.id === appState.selectedAlertId;
+        const badgeClass = a.status === `verified` ? `sage` : a.status === `dismissed` ? `coral` : `amber`;
+        const statusText = a.status === `verified` ? `Verified` : a.status === `dismissed` ? `Dismissed` : `Pending`;
+        return `
+          <tr class="alert-row ${isSel ? `selected` : ``}" onclick="selectAlert('${a.id}')">
+            <td class="mono">${a.id}</td>
+            <td>
+              <div style="font-weight: 600;">${a.product}</div>
+              <div style="font-size: 0.8125rem; color: var(--on-surface-variant);">${a.asset}</div>
+            </td>
+            <td>${a.detection}</td>
+            <td class="num-cell">${a.confidence.toFixed(1)}%</td>
+            <td><span class="status-chip ${badgeClass}">${statusText}</span></td>
+          </tr>
+        `;
+      }).join(``);
+    }
+
+    function renderCorridorSchematic() {
+      const svg = document.getElementById(`corridor-svg`);
+      const alert = appState.alerts.find(a => a.id === appState.selectedAlertId) || appState.alerts[0];
+      if (!svg || !alert) return;
+
+      const titleEl = document.getElementById(`schematic-title`);
+      const badgeEl = document.getElementById(`schematic-sensor-badge`);
+      const noteEl = document.getElementById(`schematic-note`);
+
+      const cPrimary = getToken(`--primary`);
+      const cSage = getToken(`--tertiary`);
+      const cAmber = getToken(`--data-3`);
+      const cCoral = getToken(`--error`);
+      const cMuted = getToken(`--secondary`);
+      const cOutline = getToken(`--outline`);
+      const cText = getToken(`--on-surface`);
+      const cSub = getToken(`--on-surface-variant`);
+      const cSurface = getToken(`--surface-container-high`);
+
+      const isWinter = appState.seasonMode === `winter`;
+      const layer = appState.sensorLayer;
+
+      if (titleEl) titleEl.textContent = `Corridor Schematic · ${alert.id} (${alert.asset})`;
+
+      const layerDescriptions = {
+        rgb: [`RGB Visible (B02–B04)`, isWinter ? `Heavy cloud deck obscures optical corridor` : `Optical view: canopy species hard to differentiate`],
+        nir: [`Sentinel-2 B08 NIR + B11 SWIR`, alert.isEvergreen ? `Evergreen & soil moisture clearly isolated` : `Winter leaf-off lowers broadleaf NIR contrast`],
+        sar: [`Sentinel-1 C-Band SAR (VV/VH)`, `Radar penetrates 100% of clouds & night darkness`],
+        stereo: [`3D Stereo Triangulation Buffer`, `Dual-angle pass models exact height & track encroachment`]
+      };
+
+      if (badgeEl) badgeEl.textContent = layerDescriptions[layer][0];
+      if (noteEl) noteEl.textContent = layerDescriptions[layer][1];
+
+      const isPipe = alert.product === `Surface Scout`;
+      const vegOpacity = (isWinter && !alert.isEvergreen && layer === `nir`) ? 0.35 : 0.85;
+      const cloudObscures = isWinter && layer === `rgb`;
+
+      // Build schematic vegetation / soil patches
+      const patches = [
+        { x: 70, y: 55, r: 26 },
+        { x: 130, y: 60, r: 22 },
+        { x: 205, y: 78, r: 30 },
+        { x: 405, y: 72, r: 28 },
+        { x: 490, y: 58, r: 25 },
+        { x: 140, y: 175, r: 24 },
+        { x: 260, y: 180, r: 22 },
+        { x: 465, y: 174, r: 28 }
+      ];
+
+      let patchColour = cSage;
+      if (layer === `rgb`) patchColour = cMuted;
+      if (layer === `nir`) patchColour = alert.isEvergreen ? cSage : cAmber;
+      if (layer === `sar`) patchColour = cPrimary;
+      if (layer === `stereo`) patchColour = cDataColour(cSage, cPrimary, isPipe);
+
+      function cDataColour(veg, sar, pipe) {
+        return pipe ? sar : veg;
+      }
+
+      const patchesSvg = patches.map((p, idx) => {
+        const op = layer === `sar` ? 0.25 : vegOpacity * 0.45;
+        return `<circle cx="${p.x}" cy="${p.y}" r="${p.r}" fill="${patchColour}" fill-opacity="${op}" stroke="${patchColour}" stroke-opacity="0.7" stroke-width="1.2" />`;
+      }).join(``);
+
+      // Corridor infrastructure line (Rail vs Powerline vs Underground Pipeline)
+      const corridorLine = isPipe
+        ? `<line x1="20" y1="120" x2="620" y2="120" stroke="${cAmber}" stroke-width="4" stroke-dasharray="10 6" />
+           <text x="30" y="109" fill="${cAmber}" font-family="Geist Mono, monospace" font-size="11">BURIED PIPELINE (1.0 M DEPTH)</text>`
+        : `<line x1="20" y1="116" x2="620" y2="116" stroke="${cText}" stroke-width="2.5" />
+           <line x1="20" y1="124" x2="620" y2="124" stroke="${cText}" stroke-width="2.5" />
+           <text x="30" y="106" fill="${cText}" font-family="Geist Mono, monospace" font-size="11">${alert.asset.includes(`380 kV`) ? `380 KV TRANSMISSION SPAN` : `DEUTSCHE BAHN RAIL TRACK`}</text>`;
+
+      // Safety Buffer Zone
+      const bufferRect = `<rect x="20" y="88" width="600" height="64" fill="${cPrimary}" fill-opacity="${layer === `stereo` ? 0.16 : 0.06}" stroke="${cPrimary}" stroke-opacity="${layer === `stereo` ? 0.85 : 0.35}" stroke-dasharray="4 4" stroke-width="1.2" />`;
+
+      // Anomaly marker (hidden under winter RGB cloud)
+      const anomalyMarker = cloudObscures
+        ? ``
+        : `<circle cx="${alert.anomalyX}" cy="${alert.anomalyY}" r="22" fill="${cCoral}" fill-opacity="0.22" stroke="${cCoral}" stroke-width="2" />
+           <circle cx="${alert.anomalyX}" cy="${alert.anomalyY}" r="5" fill="${cCoral}" />
+           <line x1="${alert.anomalyX}" y1="${alert.anomalyY}" x2="${alert.anomalyX + 26}" y2="${alert.anomalyY - 26}" stroke="${cCoral}" stroke-width="1.5" />
+           <rect x="${alert.anomalyX + 26}" y="${alert.anomalyY - 42}" width="155" height="22" rx="4" fill="${cSurface}" stroke="${cCoral}" stroke-width="1" />
+           <text x="${alert.anomalyX + 34}" y="${alert.anomalyY - 27}" fill="${cText}" font-family="Geist Mono, monospace" font-size="10.5">${alert.id} · ${alert.confidence.toFixed(0)}%</text>`;
+
+      // Stereo height grid lines if stereo mode
+      const stereoContours = layer === `stereo`
+        ? `<path d="M 160 78 Q 210 42 260 78 T 360 78 T 450 78" fill="none" stroke="${cSage}" stroke-width="1.5" stroke-dasharray="3 3" />
+           <text x="458" y="42" fill="${cSage}" font-family="Geist Mono, monospace" font-size="10">STEREO Z-CONTOUR (${alert.metric1Val})</text>`
+        : ``;
+
+      // SAR radar sweep lines if SAR mode
+      const sarSweep = layer === `sar`
+        ? `<line x1="0" y1="20" x2="640" y2="220" stroke="${cPrimary}" stroke-opacity="0.35" stroke-width="1.5" />
+           <line x1="120" y1="0" x2="640" y2="160" stroke="${cPrimary}" stroke-opacity="0.25" stroke-width="1" />
+           <text x="430" y="220" fill="${cPrimary}" font-family="Geist Mono, monospace" font-size="10">S1 SAR VV/VH PENETRATION ACTIVE</text>`
+        : ``;
+
+      // Cloud obstruction overlay in Winter RGB
+      const cloudLayer = cloudObscures
+        ? `<g opacity="0.92">
+             <ellipse cx="220" cy="110" rx="140" ry="62" fill="${cOutline}" />
+             <ellipse cx="380" cy="125" rx="150" ry="58" fill="${cOutline}" />
+             <ellipse cx="300" cy="95" rx="120" ry="50" fill="${cMuted}" />
+             <rect x="175" y="102" width="290" height="34" rx="6" fill="${cSurface}" stroke="${cAmber}" />
+             <text x="320" y="123" text-anchor="middle" fill="${cAmber}" font-family="Geist Mono, monospace" font-size="11.5">OPTICAL OCCLUDED BY CLOUD — SWITCH TO S1 SAR</text>
+           </g>`
+        : ``;
+
+      svg.innerHTML = `
+        ${bufferRect}
+        ${patchesSvg}
+        ${corridorLine}
+        ${stereoContours}
+        ${sarSweep}
+        ${anomalyMarker}
+        ${cloudLayer}
+        <text x="30" y="222" fill="${cSub}" font-family="Geist Mono, monospace" font-size="10">BUFFER ENVELOPE: ±12 M · SENSOR: ${layer.toUpperCase()}</text>
+      `;
+    }
+
+    function renderInspector() {
+      const alert = appState.alerts.find(a => a.id === appState.selectedAlertId) || appState.alerts[0];
+      if (!alert) return;
+
+      const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+
+      setTxt(`insp-id`, `${alert.id} · ${alert.product.toUpperCase()}`);
+      setTxt(`insp-title`, alert.asset);
+      setTxt(`insp-summary`, alert.summary);
+      setTxt(`insp-metric1-label`, alert.metric1Label);
+      setTxt(`insp-metric1-val`, alert.metric1Val);
+      setTxt(`insp-metric2-label`, alert.metric2Label);
+      setTxt(`insp-metric2-val`, alert.metric2Val);
+      setTxt(`insp-consensus`, alert.consensus);
+      setTxt(`insp-pass`, alert.lastPass);
+
+      const chip = document.getElementById(`insp-status-chip`);
+      if (chip) {
+        chip.className = `status-chip ` + (alert.status === `verified` ? `sage` : alert.status === `dismissed` ? `coral` : `amber`);
+        chip.textContent = alert.status === `verified` ? `Verified · Dispatched` : alert.status === `dismissed` ? `Dismissed · False Positive` : `Pending HITL Review`;
+      }
+
+      const btnVerify = document.getElementById(`btn-verify-crew`);
+      const btnDismiss = document.getElementById(`btn-dismiss-fp`);
+      if (btnVerify) btnVerify.disabled = alert.status === `verified`;
+      if (btnDismiss) btnDismiss.disabled = alert.status === `dismissed`;
+
+      const chartLabel = document.getElementById(`profile-chart-label`);
+      if (chartLabel) {
+        chartLabel.textContent = alert.product === `Surface Scout`
+          ? `Soil Elevation & Trench Depth Profile (m)`
+          : `Stereo 3D Canopy Height vs Safety Envelope (m)`;
+      }
+
+      renderProfileChart(alert);
+    }
+
+    function renderProfileChart(alert) {
+      const canvas = document.getElementById(`profile-chart`);
+      if (!canvas || typeof Chart === `undefined`) return;
+
+      const cPrimary = getToken(`--data-1`);
+      const cSage = getToken(`--data-2`);
+      const cCoral = getToken(`--error`);
+      const cGrid = getToken(`--outline-variant`);
+      const cTick = getToken(`--on-surface-variant`);
+
+      const isPipe = alert.product === `Surface Scout`;
+
+      if (profileChart) profileChart.destroy();
+      profileChart = new Chart(canvas, {
+        type: `line`,
+        data: {
+          labels: alert.profileLabels,
+          datasets: [
+            {
+              label: isPipe ? `Observed Surface Delta (m)` : `Observed Canopy Height (m)`,
+              data: alert.profileTarget,
+              borderColor: isPipe ? cCoral : cSage,
+              backgroundColor: isPipe ? getToken(`--coral-tint`) : getToken(`--sage-tint`),
+              borderWidth: 2,
+              fill: true,
+              tension: 0.3,
+              pointRadius: 3
+            },
+            {
+              label: isPipe ? `Safe Cover Limit (m)` : `Clearance Envelope (m)`,
+              data: alert.profileLimit,
+              borderColor: cPrimary,
+              borderWidth: 1.5,
+              borderDash: [5, 4],
+              fill: false,
+              tension: 0.2,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: { color: cTick, font: { family: `Geist Mono`, size: 11 } }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: cTick, font: { family: `Geist Mono`, size: 10 } },
+              grid: { color: cGrid }
+            },
+            y: {
+              ticks: { color: cTick, font: { family: `Geist Mono`, size: 10 } },
+              grid: { color: cGrid }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. Section 2 — Agentic LLM Tool-Calling Visualizer
+    // =========================================================================
+    function setAgentMode(mode) {
+      appState.agentMode = mode;
+      const rgbBtn = document.getElementById(`mode-rgb-vlm`);
+      const agBtn = document.getElementById(`mode-agentic`);
+      if (rgbBtn) rgbBtn.setAttribute(`aria-pressed`, mode === `rgb` ? `true` : `false`);
+      if (agBtn) agBtn.setAttribute(`aria-pressed`, mode === `agentic` ? `true` : `false`);
+      renderAgentTrace();
+      renderSpectralChart();
+      updateKpis();
+      persistState();
+    }
+
+    function setAgentScenario(sc) {
+      appState.agentScenario = sc;
+      appState.agentStep = 4;
+      renderAgentTrace();
+      renderSpectralChart();
+      renderBenchmarkChart();
+      persistState();
+    }
+
+    function stepAgentTrace(delta) {
+      appState.agentStep = Math.max(1, Math.min(4, appState.agentStep + delta));
+      renderAgentTrace();
+      persistState();
+    }
+
+    function runFullAgentTrace() {
+      appState.agentMode = `agentic`;
+      appState.agentStep = 4;
+      const rgbBtn = document.getElementById(`mode-rgb-vlm`);
+      const agBtn = document.getElementById(`mode-agentic`);
+      if (rgbBtn) rgbBtn.setAttribute(`aria-pressed`, `false`);
+      if (agBtn) agBtn.setAttribute(`aria-pressed`, `true`);
+      renderAgentTrace();
+      renderSpectralChart();
+      updateKpis();
+      persistState();
+    }
+
+    function renderAgentTrace() {
+      const container = document.getElementById(`agent-trace-list`);
+      const sc = AGENT_SCENARIOS[appState.agentScenario] || AGENT_SCENARIOS.conifer;
+      if (!container) return;
+
+      if (appState.agentMode === `rgb`) {
+        container.innerHTML = `
+          <div class="trace-step active">
+            <div class="trace-head">
+              <span class="data-label">User / Pipeline Prompt</span>
+              <span class="status-chip cyan">Direct Image Input</span>
+            </div>
+            <p style="margin: 0;">${sc.query}</p>
+          </div>
+          <div class="trace-step failed">
+            <div class="trace-head">
+              <span class="data-label">Standard RGB VLM Output (Bands B02–B04 Only)</span>
+              <span class="status-chip coral">Hallucination / Bottleneck</span>
+            </div>
+            <p style="margin: 0 0 var(--space-xs) 0; color: var(--error); font-weight: 600;">${sc.rgbFailure.diagnosis}</p>
+            <p style="margin: 0; color: var(--on-surface-variant); font-size: 0.875rem;">${sc.rgbFailure.reason}</p>
+          </div>
+        `;
+        return;
+      }
+
+      const queryCard = `
+        <div class="trace-step active">
+          <div class="trace-head">
+            <span class="data-label">Step 0 · Grounded Operational Query</span>
+            <span class="status-chip cyan">Agentic Orchestrator</span>
+          </div>
+          <p style="margin: 0;">${sc.query}</p>
+        </div>
+      `;
+
+      const stepCards = sc.steps.map((s, idx) => {
+        const stepNum = idx + 1;
+        const isDimmed = stepNum > appState.agentStep;
+        const isCurrent = stepNum === appState.agentStep;
+        const badgeCls = stepNum === 4 ? `sage` : `cyan`;
+        return `
+          <div class="trace-step ${isCurrent ? `active` : ``} ${isDimmed ? `dimmed` : ``}">
+            <div class="trace-head">
+              <span class="data-label">Step ${stepNum} · ${s.role}</span>
+              <span class="status-chip ${badgeCls}">${s.badge}</span>
+            </div>
+            <p style="margin: 0; font-size: 0.9375rem;">${s.text}</p>
+            <pre class="code-snippet">${s.code}</pre>
+          </div>
+        `;
+      }).join(``);
+
+      container.innerHTML = queryCard + stepCards;
+    }
+
+    function renderSpectralChart() {
+      const canvas = document.getElementById(`spectral-chart`);
+      const badge = document.getElementById(`spectral-badge`);
+      const sc = AGENT_SCENARIOS[appState.agentScenario] || AGENT_SCENARIOS.conifer;
+      if (!canvas || typeof Chart === `undefined`) return;
+
+      const isRgbOnly = appState.agentMode === `rgb`;
+      if (badge) {
+        badge.textContent = isRgbOnly ? `RGB Only (11 Channels Blind)` : `14-Channel Full Tool Access`;
+        badge.className = `status-chip ${isRgbOnly ? `coral` : `sage`}`;
+      }
+
+      const labels = [
+        `B01 Coastal`, `B02 Blue`, `B03 Green`, `B04 Red`,
+        `B05 RE1`, `B06 RE2`, `B07 RE3`, `B08 NIR`, `B8A NIRn`,
+        `B09 WV`, `B11 SWIR1`, `B12 SWIR2`, `S1 VV`, `S1 VH`
+      ];
+
+      const cPrimary = getToken(`--data-1`);
+      const cSage = getToken(`--data-2`);
+      const cContext = getToken(`--data-context`);
+      const cGrid = getToken(`--outline-variant`);
+      const cTick = getToken(`--on-surface-variant`);
+
+      const focalColors = labels.map((_, idx) => {
+        if (isRgbOnly && (idx < 1 || idx > 3)) return cContext;
+        return cPrimary;
+      });
+
+      if (spectralChart) spectralChart.destroy();
+      spectralChart = new Chart(canvas, {
+        type: `bar`,
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: sc.focalLabel,
+              data: sc.spectralFocal,
+              backgroundColor: focalColors,
+              borderRadius: 3
+            },
+            {
+              label: sc.baselineLabel,
+              data: sc.spectralBaseline,
+              backgroundColor: isRgbOnly ? `transparent` : cSage,
+              borderRadius: 3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: { color: cTick, font: { family: `Geist Mono`, size: 11 } }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: cTick, font: { family: `Geist Mono`, size: 9.5 } },
+              grid: { display: false }
+            },
+            y: {
+              min: 0,
+              max: 1.0,
+              ticks: { color: cTick, font: { family: `Geist Mono`, size: 10 } },
+              grid: { color: cGrid }
+            }
+          }
+        }
+      });
+    }
+
+    function renderBenchmarkChart() {
+      const canvas = document.getElementById(`benchmark-chart`);
+      const sc = AGENT_SCENARIOS[appState.agentScenario] || AGENT_SCENARIOS.conifer;
+      if (!canvas || typeof Chart === `undefined`) return;
+
+      const cSage = getToken(`--data-2`);
+      const cContext = getToken(`--data-context`);
+      const cGrid = getToken(`--outline-variant`);
+      const cTick = getToken(`--on-surface-variant`);
+
+      if (benchmarkChart) benchmarkChart.destroy();
+      benchmarkChart = new Chart(canvas, {
+        type: `bar`,
+        data: {
+          labels: [`Agentic + BigEarthNet-Text`, `GPT-5.2 (RGB)`, `Qwen-VL (RGB)`, `GLM-4V (RGB)`, `LLaVA (RGB)`],
+          datasets: [{
+            label: `Task Accuracy (%)`,
+            data: sc.benchmarks,
+            backgroundColor: [cSage, cContext, cContext, cContext, cContext],
+            borderRadius: 3
+          }]
+        },
+        options: {
+          indexAxis: `y`,
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              min: 0,
+              max: 100,
+              ticks: { color: cTick, font: { family: `Geist Mono`, size: 10 } },
+              grid: { color: cGrid }
+            },
+            y: {
+              ticks: { color: cTick, font: { family: `Geist Mono`, size: 10.5 } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 7. Section 3 — 2028 Reflex Stereo Constellation Simulator & D3 Globe
+    // =========================================================================
+    function computeConstellationMetrics() {
+      const isReflex = appState.constellationMode === `reflex`;
+      const isStereo = appState.taskGeometry === `stereo`;
+      const assets = appState.taskedCorridors;
+      const clouds = appState.cloudPct;
+
+      const queueOverhead = isReflex ? 0.8 : 26.0 + (assets * 0.14);
+      const orbitalRevisit = isReflex ? (isStereo ? 3.2 : 1.9) : (isStereo ? 14.5 : 8.0);
+      const weatherPenalty = (clouds / 100) * (isReflex ? 2.4 : 18.0);
+      const waitHours = queueOverhead + orbitalRevisit + weatherPenalty;
+
+      return {
+        isReflex,
+        queueOverhead,
+        orbitalRevisit,
+        weatherPenalty,
+        waitHours,
+        resolution: isReflex ? `35 cm` : `3.0 m – 10 m`
+      };
+    }
+
+    function setConstellationMode(mode) {
+      appState.constellationMode = mode;
+      const tpBtn = document.getElementById(`const-thirdparty`);
+      const rxBtn = document.getElementById(`const-reflex`);
+      if (tpBtn) tpBtn.setAttribute(`aria-pressed`, mode === `thirdparty` ? `true` : `false`);
+      if (rxBtn) rxBtn.setAttribute(`aria-pressed`, mode === `reflex` ? `true` : `false`);
+
+      const titleEl = document.getElementById(`orbit-panel-title`);
+      const swathEl = document.getElementById(`orbit-swath-readout`);
+      if (titleEl) {
+        titleEl.textContent = mode === `reflex`
+          ? `Reflex 15-Satellite Stereo Constellation`
+          : `Third-Party Shared Tasking Queue`;
+      }
+      if (swathEl) {
+        swathEl.textContent = mode === `reflex`
+          ? `35 cm stereo pair · priority LiveEO tasking`
+          : `Shared commercial queue · 3 m–10 m resolution`;
+      }
+
+      updateConstellationUI();
+      updateKpis();
+      persistState();
+    }
+
+    function syncAssetsFromSlider(val) {
+      const num = Math.max(10, Math.min(250, Number(val) || 65));
+      appState.taskedCorridors = num;
+      const numInput = document.getElementById(`input-assets-num`);
+      if (numInput) numInput.value = num;
+      const labelVal = document.getElementById(`val-assets`);
+      if (labelVal) labelVal.textContent = num;
+      updateConstellationUI();
+      updateKpis();
+      persistState();
+    }
+
+    function syncAssetsFromNumber(val) {
+      const num = Math.max(10, Math.min(250, Number(val) || 65));
+      appState.taskedCorridors = num;
+      const slider = document.getElementById(`slider-assets`);
+      if (slider) slider.value = num;
+      const labelVal = document.getElementById(`val-assets`);
+      if (labelVal) labelVal.textContent = num;
+      updateConstellationUI();
+      updateKpis();
+      persistState();
+    }
+
+    function syncCloudsFromSlider(val) {
+      const num = Math.max(0, Math.min(80, Number(val) || 0));
+      appState.cloudPct = num;
+      const labelVal = document.getElementById(`val-clouds`);
+      if (labelVal) labelVal.textContent = `${num}%`;
+      updateConstellationUI();
+      updateKpis();
+      persistState();
+    }
+
+    function setTaskingGeometry(geom) {
+      appState.taskGeometry = geom;
+      updateConstellationUI();
+      updateKpis();
+      persistState();
+    }
+
+    function updateConstellationUI() {
+      const m = computeConstellationMetrics();
+      const waitEl = document.getElementById(`sim-wait`);
+      const resEl = document.getElementById(`sim-res`);
+      const eolEl = document.getElementById(`sim-eol`);
+
+      if (waitEl) waitEl.textContent = `${m.waitHours.toFixed(1)} h`;
+      if (resEl) resEl.textContent = m.resolution;
+      if (eolEl) {
+        eolEl.textContent = m.isReflex ? `10 yr · De-Orbit Law` : `Mixed Legacy Fleets`;
+        eolEl.style.color = m.isReflex ? getToken(`--tertiary`) : getToken(`--on-surface-variant`);
+      }
+
+      renderConstellationChart();
+    }
+
+    function renderConstellationChart() {
+      const canvas = document.getElementById(`constellation-chart`);
+      if (!canvas || typeof Chart === `undefined`) return;
+
+      const assets = appState.taskedCorridors;
+      const clouds = appState.cloudPct;
+      const isStereo = appState.taskGeometry === `stereo`;
+
+      const tpQueue = 26.0 + assets * 0.14;
+      const tpRevisit = isStereo ? 14.5 : 8.0;
+      const tpWeather = (clouds / 100) * 18.0;
+
+      const rxQueue = 0.8;
+      const rxRevisit = isStereo ? 3.2 : 1.9;
+      const rxWeather = (clouds / 100) * 2.4;
+
+      const cPrimary = getToken(`--data-1`);
+      const cSage = getToken(`--data-2`);
+      const cAmber = getToken(`--data-3`);
+      const cGrid = getToken(`--outline-variant`);
+      const cTick = getToken(`--on-surface-variant`);
+
+      if (constellationChart) constellationChart.destroy();
+      constellationChart = new Chart(canvas, {
+        type: `bar`,
+        data: {
+          labels: [`2026 Third-Party Queue`, `2028 Reflex 15-Sat`],
+          datasets: [
+            {
+              label: `Third-Party Queue Wait (h)`,
+              data: [Number(tpQueue.toFixed(1)), Number(rxQueue.toFixed(1))],
+              backgroundColor: cAmber,
+              borderRadius: 3
+            },
+            {
+              label: `Orbital Pass & Stereo Pair (h)`,
+              data: [Number(tpRevisit.toFixed(1)), Number(rxRevisit.toFixed(1))],
+              backgroundColor: cPrimary,
+              borderRadius: 3
+            },
+            {
+              label: `Cloud Re-Task Delay (h)`,
+              data: [Number(tpWeather.toFixed(1)), Number(rxWeather.toFixed(1))],
+              backgroundColor: cSage,
+              borderRadius: 3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: { color: cTick, font: { family: `Geist Mono`, size: 10.5 } }
+            }
+          },
+          scales: {
+            x: {
+              stacked: true,
+              ticks: { color: cTick, font: { family: `Geist Mono`, size: 11 } },
+              grid: { display: false }
+            },
+            y: {
+              stacked: true,
+              title: { display: true, text: `Hours`, color: cTick, font: { family: `Geist Mono`, size: 10 } },
+              ticks: { color: cTick, font: { family: `Geist Mono`, size: 10 } },
+              grid: { color: cGrid }
+            }
+          }
+        }
+      });
+    }
+
+    function toggleOrbitAnimation() {
+      appState.orbitPaused = !appState.orbitPaused;
+      const btn = document.getElementById(`btn-orbit-pause`);
+      if (btn) {
+        btn.innerHTML = appState.orbitPaused
+          ? `<i data-lucide="play" aria-hidden="true"></i> Resume Orbit`
+          : `<i data-lucide="pause" aria-hidden="true"></i> Pause Orbit`;
+        if (window.lucide) window.lucide.createIcons();
+      }
+    }
+
+    function initOrbitalGlobe() {
+      const svgEl = document.getElementById(`constellation-svg`);
+      if (!svgEl || typeof d3 === `undefined` || typeof topojson === `undefined`) return;
+
+      const svg = d3.select(`#constellation-svg`);
+      const w = 560;
+      const h = 320;
+
+      const projection = d3.geoOrthographic()
+        .scale(145)
+        .translate([w / 2, h / 2])
+        .rotate([globeRotation, -48]);
+
+      const path = d3.geoPath(projection);
+
+      const cOcean = getToken(`--surface-container-low`);
+      const cLand = getToken(`--surface-container-high`);
+      const cBorder = getToken(`--outline`);
+      const cGrid = getToken(`--outline-variant`);
+      const cPrimary = getToken(`--data-1`);
+      const cSage = getToken(`--data-2`);
+      const cAmber = getToken(`--data-3`);
+
+      svg.selectAll(`*`).remove();
+
+      const spherePath = svg.append(`path`)
+        .datum({ type: `Sphere` })
+        .attr(`d`, path)
+        .attr(`fill`, cOcean)
+        .attr(`stroke`, cBorder)
+        .attr(`stroke-width`, 1);
+
+      const graticulePath = svg.append(`path`)
+        .datum(d3.geoGraticule10())
+        .attr(`d`, path)
+        .attr(`fill`, `none`)
+        .attr(`stroke`, cGrid)
+        .attr(`stroke-width`, 0.6);
+
+      const landGroup = svg.append(`g`);
+      const corridorGroup = svg.append(`g`);
+      const satGroup = svg.append(`g`);
+
+      const corridors = [
+        { name: `Berlin (LiveEO HQ)`, coords: [13.405, 52.52], color: cPrimary },
+        { name: `Munich (Reflex)`, coords: [11.582, 48.135], color: cSage },
+        { name: `Saxony-Anhalt Pipe`, coords: [11.627, 52.12], color: cAmber },
+        { name: `Bavaria Spur`, coords: [12.1, 49.0], color: cAmber }
+      ];
+
+      fetch(`https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json`)
+        .then(r => r.json())
+        .then(topo => {
+          globeCountries = topojson.feature(topo, topo.objects.countries);
+          landGroup.selectAll(`path`)
+            .data(globeCountries.features)
+            .join(`path`)
+            .attr(`d`, path)
+            .attr(`fill`, cLand)
+            .attr(`stroke`, cBorder)
+            .attr(`stroke-width`, 0.6);
+          drawOverlay();
+        })
+        .catch(() => {
+          drawOverlay();
+        });
+
+      function drawOverlay() {
+        const isReflex = appState.constellationMode === `reflex`;
+        const satCount = isReflex ? 15 : 4;
+        const t = Date.now() * 0.0004;
+
+        corridorGroup.selectAll(`*`).remove();
+        corridors.forEach(pt => {
+          const p = projection(pt.coords);
+          const dist = d3.geoDistance(pt.coords, [-globeRotation, 48]);
+          if (p && dist < Math.PI / 2) {
+            corridorGroup.append(`circle`)
+              .attr(`cx`, p[0])
+              .attr(`cy`, p[1])
+              .attr(`r`, 4.5)
+              .attr(`fill`, pt.color)
+              .attr(`stroke`, getToken(`--background`))
+              .attr(`stroke-width`, 1.2);
+          }
+        });
+
+        satGroup.selectAll(`*`).remove();
+        for (let i = 0; i < satCount; i++) {
+          const plane = i % 3;
+          const lon = ((i * (360 / satCount)) + (t * (isReflex ? 42 : 18))) % 360 - 180;
+          const lat = Math.sin((lon + plane * 40) * Math.PI / 180) * 68;
+          const dist = d3.geoDistance([lon, lat], [-globeRotation, 48]);
+          if (dist < Math.PI / 2) {
+            const p = projection([lon, lat]);
+            if (p) {
+              if (isReflex && appState.taskGeometry === `stereo` && i % 2 === 0) {
+                satGroup.append(`circle`)
+                  .attr(`cx`, p[0])
+                  .attr(`cy`, p[1])
+                  .attr(`r`, 14)
+                  .attr(`fill`, cPrimary)
+                  .attr(`fill-opacity`, 0.14)
+                  .attr(`stroke`, cPrimary)
+                  .attr(`stroke-opacity`, 0.45)
+                  .attr(`stroke-dasharray`, `3 2`);
+              }
+              satGroup.append(`rect`)
+                .attr(`x`, p[0] - 3)
+                .attr(`y`, p[1] - 3)
+                .attr(`width`, 6)
+                .attr(`height`, 6)
+                .attr(`rx`, 1)
+                .attr(`fill`, isReflex ? cPrimary : cAmber);
+            }
+          }
+        }
+      }
+
+      if (globeAnimId) cancelAnimationFrame(globeAnimId);
+      function tick() {
+        if (!appState.orbitPaused) {
+          globeRotation = (globeRotation - 0.08) % 360;
+          projection.rotate([globeRotation, -48]);
+          spherePath.attr(`d`, path);
+          graticulePath.attr(`d`, path);
+          if (globeCountries) {
+            landGroup.selectAll(`path`).attr(`d`, path);
+          }
+          drawOverlay();
+        }
+        globeAnimId = requestAnimationFrame(tick);
+      }
+      tick();
+    }
+
+    // =========================================================================
+    // 8. Sync Controls & Boot Sequence
+    // =========================================================================
+    function syncControlsToState() {
+      const fProd = document.getElementById(`filter-product`);
+      const fStat = document.getElementById(`filter-status`);
+      const aScen = document.getElementById(`agent-scenario-select`);
+      const sAssets = document.getElementById(`slider-assets`);
+      const nAssets = document.getElementById(`input-assets-num`);
+      const vAssets = document.getElementById(`val-assets`);
+      const sClouds = document.getElementById(`slider-clouds`);
+      const vClouds = document.getElementById(`val-clouds`);
+      const gSelect = document.getElementById(`select-task-mode`);
+
+      if (fProd) fProd.value = appState.productFilter;
+      if (fStat) fStat.value = appState.statusFilter;
+      if (aScen) aScen.value = appState.agentScenario;
+      if (sAssets) sAssets.value = appState.taskedCorridors;
+      if (nAssets) nAssets.value = appState.taskedCorridors;
+      if (vAssets) vAssets.textContent = appState.taskedCorridors;
+      if (sClouds) sClouds.value = appState.cloudPct;
+      if (vClouds) vClouds.textContent = `${appState.cloudPct}%`;
+      if (gSelect) gSelect.value = appState.taskGeometry;
+
+      setSeasonMode(appState.seasonMode);
+      setSensorLayer(appState.sensorLayer);
+      setAgentMode(appState.agentMode);
+      setConstellationMode(appState.constellationMode);
+    }
+
+    function renderAll() {
+      updateKpis();
+      renderAlertTable();
+      renderInspector();
+      renderCorridorSchematic();
+      renderAgentTrace();
+      renderSpectralChart();
+      renderBenchmarkChart();
+      updateConstellationUI();
+    }
+
+    async function initApp() {
+      await loadPersistedState();
+      syncControlsToState();
+      renderAll();
+      initOrbitalGlobe();
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
